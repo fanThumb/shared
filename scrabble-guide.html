@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrabble Edge: Obscure Words & Strategy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@500&display=swap');
+
+  :root {
+    --bg: #1a1a18;
+    --tile: #e8d5a3;
+    --tile-dark: #c9a84c;
+    --tile-shadow: #7a5c1e;
+    --accent: #c0392b;
+    --text: #f0ece0;
+    --muted: #9a9070;
+    --panel: #252520;
+    --border: #3a3830;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Sans 3', sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .tiles-display {
+    display: flex;
+    gap: 4px;
+  }
+
+  .tile {
+    width: 38px;
+    height: 38px;
+    background: var(--tile);
+    color: #2a1a00;
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    box-shadow: 0 3px 0 var(--tile-shadow);
+    position: relative;
+    user-select: none;
+  }
+
+  .tile sup {
+    position: absolute;
+    bottom: 3px;
+    right: 4px;
+    font-size: 0.45rem;
+    font-family: 'Source Code Pro', monospace;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--tile);
+    letter-spacing: -0.02em;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+  }
+
+  nav {
+    display: flex;
+    gap: 0;
+    padding: 0 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 0.85rem 1.4rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .tab:hover { color: var(--tile); }
+  .tab.active { color: var(--tile); border-bottom-color: var(--tile-dark); }
+
+  main { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── WORD LIST ── */
+  .controls {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  input[type="text"] {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.55rem 1rem;
+    border-radius: 4px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.9rem;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input[type="text"]:focus { border-color: var(--tile-dark); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  select {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.55rem 0.9rem;
+    border-radius: 4px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .count-badge {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 0.6rem;
+  }
+
+  .word-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    transition: border-color 0.15s;
+  }
+
+  .word-card:hover { border-color: var(--tile-dark); }
+
+  .word-left {
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .word-text {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--tile);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .word-score {
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.72rem;
+    color: var(--tile-dark);
+    margin-top: 2px;
+  }
+
+  .word-right { flex: 1; }
+
+  .word-pos {
+    font-size: 0.7rem;
+    font-style: italic;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.2rem;
+  }
+
+  .word-def {
+    font-size: 0.82rem;
+    color: #c8c4b0;
+    line-height: 1.45;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-top: 0.3rem;
+  }
+
+  .tag-hook { background: #1a3a2a; color: #5cba8a; }
+  .tag-2let { background: #2a1a3a; color: #a07ad0; }
+  .tag-high { background: #3a1a1a; color: #d06060; }
+  .tag-vowel { background: #1a2a3a; color: #60a0d0; }
+  .tag-q { background: #3a2a1a; color: #d0a060; }
+
+  /* ── STRATEGY ── */
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+  }
+
+  .strat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem 1.3rem;
+  }
+
+  .strat-num {
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .strat-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--tile);
+    margin-bottom: 0.6rem;
+  }
+
+  .strat-body {
+    font-size: 0.85rem;
+    color: #c0bc98;
+    line-height: 1.6;
+  }
+
+  .strat-tip {
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--tile-dark);
+  }
+
+  /* ── QUIZ ── */
+  .quiz-wrap { max-width: 560px; }
+
+  .quiz-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .quiz-word {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 2.5rem;
+    color: var(--tile);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .quiz-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .quiz-options {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  .quiz-option {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.7rem 1rem;
+    border-radius: 5px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.1s, background 0.1s;
+  }
+
+  .quiz-option:hover:not(:disabled) { border-color: var(--tile-dark); background: var(--panel); }
+  .quiz-option.correct { border-color: #5cba8a; background: #0d2a1a; color: #5cba8a; }
+  .quiz-option.wrong { border-color: #c0392b; background: #2a0d0d; color: #e07070; }
+  .quiz-option:disabled { cursor: default; }
+
+  .quiz-score {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+  }
+
+  .quiz-score strong { color: var(--tile); }
+
+  .btn {
+    background: var(--tile-dark);
+    color: #1a0d00;
+    border: none;
+    padding: 0.6rem 1.4rem;
+    border-radius: 4px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.15s;
+    margin-top: 0.75rem;
+  }
+
+  .btn:hover { background: var(--tile); }
+
+  .no-results {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 2rem 0;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tiles-display" id="tileBanner"></div>
+  <div>
+    <h1>Scrabble <span>Edge</span></h1>
+    <div class="subtitle">100 Obscure Words · Strategy · Flash Quiz</div>
+  </div>
+</header>
+
+<nav>
+  <button class="tab active" onclick="switchTab('words', this)">Word List</button>
+  <button class="tab" onclick="switchTab('strategy', this)">Strategy</button>
+  <button class="tab" onclick="switchTab('quiz', this)">Flash Quiz</button>
+</nav>
+
+<main>
+
+  <!-- WORDS PANEL -->
+  <div class="panel active" id="panel-words">
+    <div class="controls">
+      <input type="text" id="searchBox" placeholder="Search word or definition…" oninput="renderWords()">
+      <select id="filterTag" onchange="renderWords()">
+        <option value="">All categories</option>
+        <option value="hook">Hook word</option>
+        <option value="2let">2-letter</option>
+        <option value="high">High-value tiles</option>
+        <option value="vowel">Vowel dump</option>
+        <option value="q">Q without U</option>
+      </select>
+      <div class="count-badge" id="wordCount"></div>
+    </div>
+    <div class="word-grid" id="wordGrid"></div>
+  </div>
+
+  <!-- STRATEGY PANEL -->
+  <div class="panel" id="panel-strategy">
+    <div class="strategy-grid" id="stratGrid"></div>
+  </div>
+
+  <!-- QUIZ PANEL -->
+  <div class="panel" id="panel-quiz">
+    <div class="quiz-wrap">
+      <div class="quiz-card" id="quizCard"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const WORDS = [
+  // 2-letter powerhouses
+  {w:"AA",  pts:2,  pos:"n.",    def:"Rough, cindery lava.", tags:["2let"]},
+  {w:"AE",  pts:2,  pos:"adj.",  def:"One (Scottish).", tags:["2let","vowel"]},
+  {w:"AI",  pts:2,  pos:"n.",    def:"Three-toed sloth.", tags:["2let","vowel"]},
+  {w:"OE",  pts:2,  pos:"n.",    def:"Whirlwind off the Faeroe Islands.", tags:["2let","vowel"]},
+  {w:"QI",  pts:11, pos:"n.",    def:"Life force in Chinese philosophy. The Q you can play without U.", tags:["2let","q","high"]},
+  {w:"XI",  pts:9,  pos:"n.",    def:"14th letter of the Greek alphabet.", tags:["2let","high"]},
+  {w:"ZA",  pts:11, pos:"n.",    def:"Pizza (slang). One of the best Z dumps.", tags:["2let","high"]},
+  {w:"KA",  pts:6,  pos:"n.",    def:"The spiritual double of the soul in ancient Egypt.", tags:["2let","high"]},
+  {w:"NU",  pts:2,  pos:"n.",    def:"13th letter of the Greek alphabet.", tags:["2let"]},
+  {w:"MU",  pts:4,  pos:"n.",    def:"12th letter of the Greek alphabet.", tags:["2let"]},
+  // Q without U
+  {w:"QOPH",   pts:18, pos:"n.", def:"17th letter of the Hebrew alphabet.", tags:["q","high"]},
+  {w:"QAID",   pts:14, pos:"n.", def:"Muslim judge or leader.", tags:["q","high"]},
+  {w:"QANAT",  pts:14, pos:"n.", def:"Ancient irrigation tunnel.", tags:["q","high"]},
+  {w:"QIGONG", pts:17, pos:"n.", def:"Chinese system of breathing exercises.", tags:["q","high"]},
+  {w:"QOPH",   pts:18, pos:"n.", def:"Hebrew letter; variant: KOPH.", tags:["q","high"]},
+  {w:"TRANQ",  pts:14, pos:"n.", def:"Tranquilizer (informal). Plays the Q at end.", tags:["q","high","hook"]},
+  // Vowel dumps
+  {w:"ADIEU",   pts:6,  pos:"n.", def:"A farewell. Five letters, four vowels.", tags:["vowel"]},
+  {w:"AUDIO",   pts:6,  pos:"n.", def:"Sound. Four vowels in five letters.", tags:["vowel"]},
+  {w:"LOUIE",   pts:5,  pos:"n.", def:"A type of chair leg. Vowel-heavy relief.", tags:["vowel"]},
+  {w:"OIDIA",   pts:5,  pos:"n.", def:"Thin-walled fungal spores.", tags:["vowel"]},
+  {w:"OURIE",   pts:5,  pos:"adj.",def:"Chilly (Scottish).", tags:["vowel"]},
+  {w:"AUREI",   pts:5,  pos:"n.", def:"Plural of aureus (Roman gold coin).", tags:["vowel"]},
+  {w:"AALII",   pts:5,  pos:"n.", def:"Hawaiian shrub. Five letters, four vowels.", tags:["vowel"]},
+  {w:"AECIA",   pts:7,  pos:"n.", def:"Spore-producing cups of rust fungi.", tags:["vowel"]},
+  {w:"LOOIE",   pts:5,  pos:"n.", def:"A lieutenant (slang).", tags:["vowel"]},
+  {w:"OORIE",   pts:5,  pos:"adj.",def:"Chilly or shivering (Scottish dialect).", tags:["vowel"]},
+  // High-value tile plays
+  {w:"CAZIQUE",  pts:24, pos:"n.", def:"West Indian chief. Both C and Z and Q!", tags:["high"]},
+  {w:"BEZIQUE",  pts:24, pos:"n.", def:"A card game. Contains B, Z, and Q.", tags:["high"]},
+  {w:"ZOEAE",    pts:16, pos:"n.", def:"Larval forms of crabs.", tags:["high","vowel"]},
+  {w:"JAZZY",    pts:35, pos:"adj.",def:"Resembling jazz. Top Z synergy.", tags:["high"]},
+  {w:"ZINCY",    pts:19, pos:"adj.",def:"Containing or resembling zinc.", tags:["high"]},
+  {w:"JUMPY",    pts:19, pos:"adj.",def:"Nervous; prone to jumping. Uses J,U,Y.", tags:["high"]},
+  {w:"OXBOW",    pts:18, pos:"n.", def:"A U-shaped bend in a river.", tags:["high"]},
+  {w:"FJORD",    pts:16, pos:"n.", def:"Long glacial inlet. F,J hit hard.", tags:["high"]},
+  {w:"KYLIX",    pts:19, pos:"n.", def:"Ancient Greek drinking cup.", tags:["high"]},
+  {w:"QUAFF",    pts:22, pos:"v.", def:"To drink deeply.", tags:["high","q"]},
+  // Hook words (easy to extend)
+  {w:"AGIO",    pts:5,  pos:"n.", def:"Premium for exchange. Hooks to AGIOS.", tags:["hook"]},
+  {w:"ARIEL",   pts:5,  pos:"n.", def:"A gazelle. Hooks: ARIELS, DARIEL.", tags:["hook"]},
+  {w:"ALAE",    pts:4,  pos:"n.", def:"Plural of ala (wing-shaped parts).", tags:["hook","vowel"]},
+  {w:"CIRE",    pts:6,  pos:"n.", def:"A fabric with waxy finish. Hooks: CITED, SIRE.", tags:["hook"]},
+  {w:"INIA",    pts:4,  pos:"n.", def:"Plural of inium (anatomical structures).", tags:["hook"]},
+  {w:"TACE",    pts:6,  pos:"n.", def:"A buckle; musical rest (Italian). Hooks well.", tags:["hook"]},
+  {w:"NAEVI",   pts:8,  pos:"n.", def:"Birthmarks (plural of naevus). Hooks: S.", tags:["hook"]},
+  {w:"SENGI",   pts:6,  pos:"n.", def:"An elephant shrew. Hooks: SENGIS.", tags:["hook"]},
+  // General obscure
+  {w:"JATO",    pts:11, pos:"n.", def:"Jet-assisted takeoff unit.", tags:["high"]},
+  {w:"GONZO",   pts:14, pos:"adj.",def:"Bizarre; outlandish journalism style.", tags:["high"]},
+  {w:"ZOEAE",   pts:16, pos:"n.", def:"Larval crustacean forms.", tags:["high","vowel"]},
+  {w:"SPIV",    pts:9,  pos:"n.", def:"A petty black-market dealer (British).", tags:[]},
+  {w:"GYVE",    pts:10, pos:"n.", def:"A shackle for the leg.", tags:["high"]},
+  {w:"CWMS",    pts:11, pos:"n.", def:"Plural of cwm (glacial cirque). No vowels!", tags:["high"]},
+  {w:"CRWTH",   pts:11, pos:"n.", def:"Ancient Celtic stringed instrument.", tags:["high"]},
+  {w:"PHPHT",   pts:13, pos:"interj.", def:"Expression of contempt. No vowels.", tags:["high"]},
+  {w:"NTH",     pts:6,  pos:"adj.",def:"To the utmost degree.", tags:[]},
+  {w:"NIMBI",   pts:9,  pos:"n.", def:"Plural of nimbus (rain clouds).", tags:[]},
+  {w:"GRIFT",   pts:9,  pos:"n.", def:"A swindle or confidence scheme.", tags:[]},
+  {w:"VIRTU",   pts:8,  pos:"n.", def:"Objects of art; artistic quality.", tags:[]},
+  {w:"TAFFIA",  pts:10, pos:"n.", def:"Welsh-American clique or network.", tags:[]},
+  {w:"WOAD",    pts:8,  pos:"n.", def:"Blue dye plant used by ancient Britons.", tags:[]},
+  {w:"SWARD",   pts:9,  pos:"n.", def:"Expanse of short grass.", tags:[]},
+  {w:"GLOGG",   pts:9,  pos:"n.", def:"Scandinavian mulled wine.", tags:[]},
+  {w:"SCREE",   pts:7,  pos:"n.", def:"Mass of loose rock on a mountain slope.", tags:["hook"]},
+  {w:"SPRUE",   pts:7,  pos:"n.", def:"Tropical disease; also, waste metal from casting.", tags:[]},
+  {w:"LWEI",    pts:7,  pos:"n.", def:"Monetary unit of Angola.", tags:["vowel"]},
+  {w:"KRAAL",   pts:9,  pos:"n.", def:"South African village enclosure.", tags:[]},
+  {w:"NAIRU",   pts:5,  pos:"n.", def:"Economic term: non-accelerating inflation rate.", tags:["vowel"]},
+  {w:"TROG",    pts:7,  pos:"v.", def:"To walk laboriously.", tags:["hook"]},
+  {w:"BLET",    pts:6,  pos:"v.", def:"To over-ripen (of fruit).", tags:["hook"]},
+  {w:"VELD",    pts:8,  pos:"n.", def:"Open South African grassland.", tags:[]},
+  {w:"BREVE",   pts:10, pos:"n.", def:"A mark (˘) over a short vowel.", tags:[]},
+  {w:"ETUI",    pts:4,  pos:"n.", def:"A small ornamental case for needles.", tags:["vowel"]},
+  {w:"FUZE",    pts:16, pos:"n.", def:"Variant of fuse (detonating device).", tags:["high"]},
+  {w:"OUZEL",   pts:14, pos:"n.", def:"A type of European blackbird.", tags:["vowel"]},
+  {w:"WIZEN",   pts:14, pos:"v.", def:"To dry up; to shrivel.", tags:[]},
+  {w:"TACE",    pts:6,  pos:"v.", def:"To be silent (musical direction).", tags:[]},
+  {w:"AMICE",   pts:9,  pos:"n.", def:"White liturgical vestment.", tags:[]},
+  {w:"NARD",    pts:5,  pos:"n.", def:"Spikenard; an aromatic plant.", tags:[]},
+  {w:"DOJO",    pts:12, pos:"n.", def:"Training hall for martial arts.", tags:["high"]},
+  {w:"FROE",    pts:7,  pos:"n.", def:"A cleaving tool with blade perpendicular to handle.", tags:[]},
+  {w:"QUERN",   pts:14, pos:"n.", def:"A hand-operated grain mill.", tags:["q","high"]},
+  {w:"GLEDE",   pts:7,  pos:"n.", def:"The common kite (bird of prey).", tags:[]},
+  {w:"LERP",    pts:6,  pos:"n.", def:"A protective scale secreted by insects.", tags:[]},
+  {w:"LWEI",    pts:7,  pos:"n.", def:"Monetary unit.", tags:["vowel"]},
+  {w:"PFFT",    pts:12, pos:"interj.",def:"A sound of disdain. Consonant-only play.", tags:["high"]},
+  {w:"GAMIC",   pts:10, pos:"adj.",def:"Sexual; relating to gametes.", tags:[]},
+  {w:"OAVES",   pts:8,  pos:"n.", def:"Plural of oaf.", tags:["vowel"]},
+  {w:"WHOP",    pts:12, pos:"v.", def:"To beat; to strike hard.", tags:["high"]},
+  {w:"VROW",    pts:10, pos:"n.", def:"An Afrikaner woman.", tags:[]},
+  {w:"THANE",   pts:8,  pos:"n.", def:"Anglo-Saxon warrior rank below a king.", tags:[]},
+  {w:"INIA",    pts:4,  pos:"n.", def:"Anatomical plural.", tags:["vowel"]},
+  {w:"NIXIE",   pts:14, pos:"n.", def:"A water sprite in Germanic folklore.", tags:["high"]},
+  {w:"FYTTE",   pts:11, pos:"n.", def:"A division of a poem or ballad.", tags:["high"]},
+  {w:"WEALD",   pts:9,  pos:"n.", def:"An area of forest or open country.", tags:[]},
+  {w:"ZOEAE",   pts:16, pos:"n.", def:"Larval stage of decapod crustaceans.", tags:["vowel","high"]},
+  {w:"TERCE",   pts:7,  pos:"n.", def:"The third canonical hour in liturgy.", tags:[]},
+  {w:"LEUGH",   pts:9,  pos:"v.", def:"Laughed (dialectal past tense).", tags:[]},
+  {w:"JOUK",    pts:13, pos:"v.", def:"To duck or dodge (Scottish).", tags:["high"]},
+  {w:"SPIV",    pts:9,  pos:"n.", def:"A flashy black-market dealer.", tags:[]},
+  {w:"PHT",     pts:8,  pos:"interj.",def:"Expression of impatience.", tags:[]},
+  {w:"GADSO",   pts:7,  pos:"interj.",def:"Archaic exclamation of surprise.", tags:[]},
+  {w:"DARIC",   pts:8,  pos:"n.", def:"An ancient Persian gold coin.", tags:[]},
+  {w:"VIZIR",   pts:14, pos:"n.", def:"Variant of vizier (high official).", tags:["high"]},
+  {w:"OBIA",    pts:6,  pos:"n.", def:"Variant of obi (a practice of sorcery).", tags:["vowel"]},
+  {w:"HWAN",    pts:10, pos:"n.", def:"Monetary unit of South Korea.", tags:[]},
+];
+
+// Deduplicate by word
+const seen = new Set();
+const WORDS_CLEAN = WORDS.filter(x => {
+  if (seen.has(x.w)) return false;
+  seen.add(x.w);
+  return true;
+}).slice(0, 100);
+
+const STRATEGIES = [
+  {title:"Master 2-Letter Words", body:"There are 107 valid 2-letter words in the Official Scrabble Players Dictionary (OSPD). Knowing them all lets you make parallel plays and open tiles in cramped boards. Start with AA, AE, AI, OE, QI, XI, ZA — memorize 10 per week.", tip:"Flashcard app like Anki works perfectly for 2-letter drills."},
+  {title:"Learn the S-Hooks", body:"Many words accept an S prefix or suffix to form new words. Spotting S-hooks lets you play a new word while extending an existing one, often scoring both. SCREE→SCREECH, TROG→TROGS.", tip:"When memorizing a word, always ask: does it take an S? Does it take a front-S?"},
+  {title:"Rack Balance: Vowels & Consonants", body:"Aim for 3 vowels and 4 consonants (or 4/3). An unbalanced rack kills your scoring options. When stuck with 5 vowels, learn 'vowel dump' words: ADIEU, AUDIO, AALII, OIDIA, OURIE.", tip:"If you're dumping vowels, prioritize dumps that also open a triple-word square for yourself."},
+  {title:"Track the Score Gap, Not Just Your Score", body:"Scrabble is won by margin. If you're behind by 40+ late in the game, you need a bingo or a power square — don't play safe. If ahead by 40, close the board.", tip:"The endgame is a math problem. Count the remaining tiles and calculate your opponent's likely rack."},
+  {title:"Bingo Stems", body:"A bingo (using all 7 tiles, +50 pts) is the biggest swing in the game. Learn the SATINE stem: if you hold S, A, T, I, N, E — your 7th tile completes a bingo roughly 90% of the time. Other great stems: SATIRE, RETINA, TINSEL, SENIOR.", tip:"Study the 100 most common bingo stems. Many tournament players know 1,000+."},
+  {title:"Place Tiles to Control Premium Squares", body:"Triple Word Score (TWS) squares are the game's real estate. Don't open a TWS for your opponent unless you're sure you'll score more from the exchange. Play parallel to the edge to stay close without activating it.", tip:"Leaving a single high-value tile adjacent to a TWS is usually a blunder against experienced players."},
+  {title:"Learn Q-Without-U Words", body:"Holding the Q without a U is crippling unless you know the escape hatches: QI, QAT, QOPH, QAID, QANAT, QIGONG, TRANQ, CINQ. These are often the difference between a 2-point Q play and being stuck all game.", tip:"QI alone is worth memorizing — it's a 2-letter, 11-point word that fits almost anywhere."},
+  {title:"Endgame Tile Counting", body:"In the last 20 tiles, track what's been played. Know which high-value tiles remain (J, Q, X, Z). If your opponent has the Q unplayed and no U is visible, they may be holding TRANQ or QI — or they may be stuck.", tip:"Keep a mental (or physical) tally of Ss, blanks, and power tiles throughout the game."},
+  {title:"Use Blanks Wisely", body:"Blanks are worth 0 points but are the most valuable tiles in the game. Save them for bingos. A blank used for a 20-point non-bingo is usually a mistake; a blank in a 70-point bingo wins games.", tip:"If you're drawing blanks regularly and not getting bingos, study bingo stems more."},
+  {title:"Parallel Plays", body:"Instead of playing perpendicular, lay tiles parallel to an existing word to form multiple new words simultaneously. This can double or triple your score on a single turn with seemingly modest tiles.", tip:"Scan the board for rows and columns where a parallel play scores across 2–3 existing words."},
+  {title:"Study Word Families", body:"Learning words in groups is faster than memorizing one at a time. Know all the -ING words that take a front letter (RING, BRING, CLING, FLING, SLING). Know all 3-letter words ending in -AX (LAX, MAX, TAX, WAX).", tip:"Word-family study also helps your anagram recognition during real games."},
+  {title:"Practice Anagramming Daily", body:"Scrabble is an anagram sport. Use free tools like Collins Zyzzyva or Word Racer to drill anagramming 7-letter racks under a time limit. Speed improves with repetition, not just vocabulary.", tip:"Start with 6-letter anagrams, then add the 7th tile. This mirrors real rack management."},
+];
+
+// ── TILE BANNER ───────────────────────────────────────────────────────────────
+const TILE_PTS = {A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,
+                  N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+
+function makeTiles(word) {
+  return [...word].map(c => {
+    const pts = TILE_PTS[c] ?? 0;
+    return `<div class="tile">${c}<sup>${pts}</sup></div>`;
+  }).join('');
+}
+
+document.getElementById('tileBanner').innerHTML = makeTiles('SCRABBLE');
+
+// ── WORD LIST ─────────────────────────────────────────────────────────────────
+function calcScore(word) {
+  return [...word].reduce((s, c) => s + (TILE_PTS[c] ?? 0), 0);
+}
+
+const TAG_LABELS = {hook:'Hook', '2let':'2-Letter', high:'High-Value', vowel:'Vowel Dump', q:'Q w/o U'};
+const TAG_CLASSES = {hook:'tag-hook', '2let':'tag-2let', high:'tag-high', vowel:'tag-vowel', q:'tag-q'};
+
+function renderWords() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  const ft = document.getElementById('filterTag').value;
+  const grid = document.getElementById('wordGrid');
+
+  const filtered = WORDS_CLEAN.filter(w => {
+    const matchQ = !q || w.w.toLowerCase().includes(q) || w.def.toLowerCase().includes(q);
+    const matchT = !ft || w.tags.includes(ft);
+    return matchQ && matchT;
+  });
+
+  document.getElementById('wordCount').textContent = `${filtered.length} of ${WORDS_CLEAN.length} words`;
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="no-results">No words match that filter.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(w => {
+    const tagHTML = w.tags.map(t =>
+      `<span class="tag ${TAG_CLASSES[t]}">${TAG_LABELS[t]}</span>`
+    ).join(' ');
+    return `
+      <div class="word-card">
+        <div class="word-left">
+          <div class="word-text">${w.w}</div>
+          <div class="word-score">${calcScore(w.w)} pts</div>
+        </div>
+        <div class="word-right">
+          <div class="word-pos">${w.pos}</div>
+          <div class="word-def">${w.def}</div>
+          ${tagHTML ? `<div style="margin-top:0.35rem">${tagHTML}</div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── STRATEGY ─────────────────────────────────────────────────────────────────
+document.getElementById('stratGrid').innerHTML = STRATEGIES.map((s, i) => `
+  <div class="strat-card">
+    <div class="strat-num">${String(i+1).padStart(2,'0')}</div>
+    <div class="strat-title">${s.title}</div>
+    <div class="strat-body">${s.body}</div>
+    <div class="strat-tip">💡 ${s.tip}</div>
+  </div>`).join('');
+
+// ── QUIZ ──────────────────────────────────────────────────────────────────────
+let quizState = { current: null, used: [], score: 0, total: 0, answered: false };
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function nextQuiz() {
+  const pool = WORDS_CLEAN.filter(w => !quizState.used.includes(w.w));
+  if (!pool.length) {
+    quizState.used = [];
+  }
+  const word = shuffle(pool)[0];
+  quizState.current = word;
+  quizState.used.push(word.w);
+  quizState.answered = false;
+
+  // Pick 3 wrong answers
+  const others = shuffle(WORDS_CLEAN.filter(w => w.w !== word.w)).slice(0, 3);
+  const options = shuffle([word, ...others]);
+
+  const card = document.getElementById('quizCard');
+  card.innerHTML = `
+    <div class="quiz-word">${word.w}</div>
+    <div class="quiz-meta">${word.pos} · ${calcScore(word.w)} pts face value</div>
+    <div class="quiz-options">
+      ${options.map(o => `
+        <button class="quiz-option" onclick="checkAnswer(this, '${o.w}', '${word.w}')">
+          ${o.def}
+        </button>`).join('')}
+    </div>
+    <div class="quiz-score">Score: <strong>${quizState.score}/${quizState.total}</strong></div>
+  `;
+}
+
+function checkAnswer(btn, chosen, correct) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+  quizState.total++;
+
+  const allBtns = document.querySelectorAll('.quiz-option');
+  allBtns.forEach(b => b.disabled = true);
+
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    quizState.score++;
+  } else {
+    btn.classList.add('wrong');
+    allBtns.forEach(b => {
+      if (b.onclick?.toString().includes(`'${correct}'`)) b.classList.add('correct');
+    });
+  }
+
+  document.querySelector('.quiz-score').innerHTML =
+    `Score: <strong>${quizState.score}/${quizState.total}</strong>`;
+
+  setTimeout(nextQuiz, 1400);
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'quiz' && !quizState.current) nextQuiz();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderWords();
+</script>
+</body>
+</html>
